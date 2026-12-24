@@ -2,7 +2,9 @@
 
 ## About this fork
 
-This fork of [Will Morrison's Marble Fountain](https://github.com/Will-Morr/MarbleFountain) adds a ball simulation: new sculptures are solved and tested until a steel ball runs down all four tracks. It is set up for 6 mm steel balls and FDM printing. The original [write-up](https://willmorrison.net/posts/marble-fountain/) explains the design.
+This fork of [Will Morrison's Marble Fountain](https://github.com/Will-Morr/MarbleFountain) adds a ball simulation: new sculptures are solved and tested until a steel ball runs down all four tracks and into the lift. It is set up for 6 mm steel balls and FDM printing. The original [write-up](https://willmorrison.net/posts/marble-fountain/) explains the design.
+
+What the simulation leaves out: the grown supports, the screw, and the bounce of the ball. It has been checked against the formula for a ball rolling on two rails, but not yet against a print.
 
 Setup: install [uv](https://docs.astral.sh/uv/) and run `uv sync`, then `uv run pytest`.
 

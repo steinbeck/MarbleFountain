@@ -30,3 +30,10 @@ def test_recording_is_switched_off_afterwards():
 def seg_dist(p, a, b):
     t = np.clip((p-a) @ (b-a) / ((b-a) @ (b-a)), 0, 1)
     return np.linalg.norm(p - a - t*(b-a))
+
+
+def test_subdivided_paths_never_rise():
+    path = straight_path()
+    path[2] += 0.4*np.sin(np.arange(60)*1.3)
+    paths, _ = rods.rods_from_paths([path]*4)
+    assert np.diff(paths[0][2]).max() <= 0

@@ -606,6 +606,7 @@ def calculatePathRotations(path, screwJoinAngle=None):
 	changeInAngle = np.diff(angles)
 	changeInAngle[changeInAngle > np.pi] -= 2*np.pi
 	changeInAngle[changeInAngle < -np.pi] += 2*np.pi
+	changeInAngle[np.abs(changeInAngle) < 1e-9] = 0.0 # Rounding noise on straight parts must not decide the tilt
 
 	# Calculate slopes
 	pointDists = magnitude((path[:2, 2:] - path[:2, :-2]))

@@ -53,7 +53,7 @@ def test_ball_stops_in_a_dip():
 
 def test_rising_track_is_reported():
     path = straight(0.14)
-    path[2, 60] = path[2, 59] + 0.5
+    path[2, 60] = path[2, 59] + 0.05
     assert any('rises' in f for f in sim.check_track(two_rails(path), path))
 
 
@@ -82,3 +82,29 @@ def test_start_inside_a_rail_does_not_shoot_the_ball_away():
     res = sim.run(sim.build(rails), path)
     assert res.ok and res.log[0, 3] < 60
     assert sim.run_train(rails, path)
+
+
+def test_speed_reserve_keeps_the_extra_speed():
+    """A ball restarted with speed and spin times 1.2 must really be faster further on."""
+    path = straight(0.02, length=600, n=121)
+    model = sim.build(two_rails(path), friction=0.45)
+    nominal = sim.run(model, path, start=2, speed=300)
+    state = nominal.states[len(nominal.states)//3]
+    fast = sim.run(model, path, state=state, factor=1.2)
+    k = fast.log[:, 1].searchsorted(state[0] + 10)
+    n = nominal.log[:, 1].searchsorted(state[0] + 10)
+    assert fast.log[k, 3] > 1.12*nominal.log[n, 3]
+
+
+def test_speed_reserve_finds_a_curve_that_is_only_just_good_enough():
+    a = np.linspace(0, 2*np.pi, 160)
+    path = np.array([30*np.sin(a), -30*np.cos(a), 60 - 5*a])
+    model = sim.build(two_rails(path), friction=0.3)
+    lost = [v for v in range(100, 1200, 50) if not sim.run(model, path, start=2, speed=v).ok]
+    nominal = sim.run(model, path, start=2, speed=lost[0] - 50)
+    assert nominal.ok and sim.speed_reserve(model, path, nominal)
+
+
+def test_ball_on_top_of_one_rail_does_not_count_as_on_track():
+    top = np.hypot(HALF_GAUGE, sim.BALL_RADIUS + 1 - DROP)
+    assert sim.OFF_DIST < top - 0.5

@@ -48,3 +48,15 @@ def test_summary_puts_the_best_first(tmp_path):
         (tmp_path/f'{seed:05d}'/'report.json').write_text(json.dumps(
             dict(seed=seed, passed=passed, good_tracks=good, faults=[[]]*good + [['x']]*(4 - good))))
     assert [r['seed'] for r in summary.ranked(str(tmp_path))] == [2, 3, 1]
+
+
+def test_half_written_report_is_ignored(tmp_path):
+    (tmp_path/'00004').mkdir()
+    (tmp_path/'00004'/'report.json').write_text('{"seed": 4, "pas')
+    assert summary.ranked(str(tmp_path)) == []
+
+
+def test_too_large_sculpture_is_a_fault():
+    from fountain.rods import Rod
+    big = [Rod('rail', 0, (0, 0, 0), (330, 0, 300), 1.0)]
+    assert candidate.size_faults(big) and not candidate.size_faults([Rod('rail', 0, (0, 0, 0), (280, 180, 295), 1.0)])

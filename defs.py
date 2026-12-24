@@ -143,7 +143,7 @@ END_RAIL_TRANSITION = 8 # How many points take to transition to the final track
 END_RAIL_CONTACT_ANGLE = np.pi/5 # Contact angle for base rail at the end of the path
 END_RAIL_GUIDE_CONTACT_ANGLE = -np.pi/4
 END_RAIL_GUIDE_TILT = np.pi/4 # What angle to tilt the guide rail geometry to for the end of the path
-END_RAIL_GUIDE_MARGIN = 1.2 # Additional tolerancing spacing of guide rails 
+END_RAIL_GUIDE_MARGIN = 3.0 # Additional tolerancing spacing of guide rails (1.2 jams as soon as rods print 0.3 mm too thick) 
 END_RAIL_CONTACT_INIT_MARGIN = 0.5 # Additional spacing at start of initial base rail to help smooth transition
 
 

@@ -11,6 +11,8 @@ import openScadGenerators as gen
 import shared
 sys.argv = _argv
 
+from fountain.paths import enforce_descent  # noqa: E402
+
 
 @dataclass(frozen=True)
 class Rod:
@@ -38,7 +40,7 @@ def _record(func, *args):
 
 def rods_from_paths(raw_paths):
     """raw_paths: list of 3xN arrays as stored in path.pkl. Returns (paths, rods)."""
-    paths = [shared.subdividePath(np.asarray(p)) for p in raw_paths]
+    paths = [enforce_descent(shared.subdividePath(np.asarray(p)), min_slope=0.01) for p in raw_paths]
     rods = []
     for i, path in enumerate(paths):
         angle = shared.getPathAnchorAngle(i)

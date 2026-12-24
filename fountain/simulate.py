@@ -1,14 +1,23 @@
-"""Roll one steel ball down one track in MuJoCo. Units: mm, g, s."""
-from dataclasses import dataclass
+"""Roll one steel ball down one track in MuJoCo. Units: mm, g, s.
+
+Included: running rails, guide rails and the gate of the lift, of all tracks.
+Not included: the grown supports, the screw, and the bounce of the ball (contacts are fully damped).
+"""
+from dataclasses import dataclass, field
 
 import mujoco
 import numpy as np
 
+from fountain.rods import defs
+
 BALL_RADIUS = 2.99      # measured: 5.98 mm
 STEEL = 7.85e-3         # g/mm^3
 FRICTIONS = (0.1, 0.2, 0.3, 0.45)
-END_POINTS = 9          # the last points belong to the lift entry
-MAX_RISE = 0.1          # mm between neighbouring points, less than one print layer
+RESERVE_FRICTION = 0.3  # upper end of what steel on PETG should reach
+END_POINTS = 2
+OFF_DIST = 2.8          # mm; a ball resting on top of a single rail is about 3.6 mm away from the path
+GUIDED_DIST = 4.5       # mm; between the guide rails the ball may lift off, they lead it back
+GUIDED_POINTS = defs.END_RAIL_PTS - defs.END_RAIL_TRANSITION
 
 
 @dataclass
@@ -17,10 +26,25 @@ class Result:
     point: int          # last path point reached
     time: float
     log: np.ndarray     # columns: time, point, distance to path, speed, x, y, z
+    states: list = field(default_factory=list)   # (point, qpos, qvel) for every row of the log
 
     @property
     def ok(self):
         return self.status == 'ok'
+
+
+def with_lift_entry(path):
+    """Extend a track from its last point through the gate into the lift shaft."""
+    end, step = path[:, -1], 2.0
+    inward = defs.SCREW_POS[:2] - end[:2]
+    length = np.hypot(*inward) - defs.SCREW_RAD
+    dist = np.arange(step, length + 1e-9, step)
+    extra = np.array([*(end[:2, None] + np.outer(inward/np.hypot(*inward), dist)), end[2]*(1 - dist/length)])
+    return np.concatenate([path, extra], axis=1)
+
+
+def off_limit(path, point):
+    return GUIDED_DIST if point >= path.shape[1] - GUIDED_POINTS else OFF_DIST
 
 
 def near(rods, path, dist=9.0):
@@ -28,7 +52,8 @@ def near(rods, path, dist=9.0):
             if np.linalg.norm(path.T - (np.array(r.a) + np.array(r.b))/2, axis=1).min() < dist]
 
 
-def build(rods, friction=0.2, rolling=0.005, jitter=0.0, seed=0, dt=1e-4, balls=1):
+def build(rods, friction=0.2, rolling=0.005, jitter=0.0, thicker=0.0, seed=0, dt=1e-4, balls=1):
+    """thicker: mm added to the diameter of every rod, jitter: random shift of rod ends in mm."""
     rng, moved = np.random.default_rng(seed), {}
 
     def shift(p):       # same offset for rods that share a point
@@ -46,7 +71,7 @@ def build(rods, friction=0.2, rolling=0.005, jitter=0.0, seed=0, dt=1e-4, balls=
     contact = dict(condim=6, friction=[friction, 0.001, rolling], solref=[6e-4, 1.0])
     for r in rods:
         spec.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=[*shift(r.a), *shift(r.b)],
-                                size=[r.radius, 0, 0], contype=2, conaffinity=1, **contact)
+                                size=[r.radius + thicker/2, 0, 0], contype=2, conaffinity=1, **contact)
     for n in range(balls):
         ball = spec.worldbody.add_body(name=f'ball_{n}')
         ball.add_freejoint()
@@ -67,13 +92,18 @@ def place(model, data, n, point):
     raise ValueError(f'no free start position near {np.round(point, 1)}')
 
 
-def run(model, path, start=6, speed=0.0, tmax=20.0, off_dist=4.0, stuck_after=1.0):
+def run(model, path, start=6, speed=0.0, state=None, factor=1.0, until=None, tmax=20.0, stuck_after=1.0):
+    """Roll from a path point, or from a state of an earlier run with velocity and spin times factor."""
     data = mujoco.MjData(model)
-    place(model, data, 0, path[:, start])
-    tangent = path[:, start+1] - path[:, start]
-    data.qvel[:3] = speed*tangent/np.linalg.norm(tangent)
-    last = path.shape[1] - END_POINTS
-    best, best_time, log, status = start, 0.0, [], 'timeout'
+    if state is None:
+        place(model, data, 0, path[:, start])
+        tangent = path[:, start+1] - path[:, start]
+        data.qvel[:3] = speed*tangent/np.linalg.norm(tangent)
+    else:
+        start = state[0]
+        data.qpos[:], data.qvel[:] = state[1], factor*state[2]
+    last = path.shape[1] - END_POINTS if until is None else min(until, path.shape[1] - END_POINTS)
+    best, best_time, log, states, status = start, 0.0, [], [], 'timeout'
     while data.time < tmax:
         mujoco.mj_step(model, data, 50)
         pos = data.qpos[:3].copy()
@@ -81,31 +111,33 @@ def run(model, path, start=6, speed=0.0, tmax=20.0, off_dist=4.0, stuck_after=1.
         dist = np.linalg.norm(path[:, lo:best+40].T - pos, axis=1)
         point = lo + int(dist.argmin())
         log.append((data.time, point, dist.min(), np.linalg.norm(data.qvel[:3]), *pos))
+        states.append((point, data.qpos.copy(), data.qvel.copy()))
         if point > best:
             best, best_time = point, data.time
         if best >= last:
             status = 'ok'
-        elif dist.min() > off_dist:
+        elif dist.min() > off_limit(path, point):
             status = 'off'
         elif data.time - best_time > stuck_after:
             status = 'stuck'
         else:
             continue
         break
-    return Result(status, best, data.time, np.array(log))
+    return Result(status, best, data.time, np.array(log), states)
 
 
-def speed_reserve(model, path, nominal, factor=1.2, every=40):
-    """Restart along the track with factor times the nominal speed. Returns the failing start points."""
-    failed = []
-    for start in range(12, path.shape[1] - 30, every):
-        rows = nominal.log[nominal.log[:, 1] >= start]
-        if len(rows) and not run(model, path, start=start, speed=factor*rows[0, 3], tmax=12).ok:
-            failed.append(start)
+def speed_reserve(model, path, nominal, factor=1.2, every=15, length=100):
+    """Restart along a good run with velocity and spin times factor. Returns the failing start points."""
+    failed, following = [], 0
+    for state in nominal.states:
+        if state[0] >= following and state[0] < path.shape[1] - END_POINTS - 1:
+            following = state[0] + every
+            if not run(model, path, state=state, factor=factor, until=state[0] + length).ok:
+                failed.append(state[0])
     return failed
 
 
-def run_train(rods, path, balls=3, gap=14, friction=0.2, tmax=20.0, off_dist=4.0):
+def run_train(rods, path, balls=3, gap=14, friction=0.2, tmax=20.0):
     """Release several balls close behind each other. True if all of them arrive."""
     model = build(rods, friction=friction, balls=balls)
     data = mujoco.MjData(model)
@@ -127,30 +159,44 @@ def run_train(rods, path, balls=3, gap=14, friction=0.2, tmax=20.0, off_dist=4.0
                 done[n] = True
                 data.qpos[7*n:7*n+3] = [1e4 + 100*n, 0, 0]
                 data.qvel[6*n:6*n+6] = 0
-            elif dist.min() > off_dist:
+            elif dist.min() > off_limit(path, best[n]):
                 return False
     return all(done)
 
 
 def check_track(rods, path):
-    """All tests for one track. An empty list means the track passed."""
+    """All tests for one track, path including the lift entry. An empty list means the track passed."""
     rods, faults = near(rods, path), []
-    rises = np.where(np.diff(path[2]) > MAX_RISE)[0]
+
+    def test(name, start=None, **settings):
+        res = run(build(rods, **settings), path, **(start or {}))
+        if not res.ok:
+            faults.append(f'{name}: {res.status} at point {res.point}, z={path[2, res.point]:.0f}')
+        return res
+
+    rises = np.where(np.diff(path[2]) > 0)[0]
     if len(rises):
         faults.append(f'rises at points {rises.tolist()}')
     for mu in FRICTIONS:
-        model = build(rods, friction=mu)
-        res = run(model, path)
-        if not res.ok:
-            faults.append(f'friction {mu}: {res.status} at point {res.point}, z={path[2, res.point]:.0f}')
-        elif mu in (FRICTIONS[1], FRICTIONS[-1]):
-            faults += [f'friction {mu}, +20 % speed: fails from point {p}' for p in speed_reserve(model, path, res)]
+        res = test(f'friction {mu}', friction=mu)
+        if res.ok and mu == RESERVE_FRICTION:
+            lost = speed_reserve(build(rods, friction=mu), path, res)
+            if lost:
+                faults.append(f'friction {mu}, +20 % speed: lost after points {lost}')
     if faults:
         return faults
+    test('rods 0.3 mm too thick', thicker=0.3)
+    test('ten times the rolling resistance', rolling=0.05)
+    test('start with 200 mm/s', start=dict(speed=200))
     for seed in range(5):
-        res = run(build(rods, jitter=0.1, seed=seed), path)
-        if not res.ok:
-            faults.append(f'print error 0.1 mm, seed {seed}: {res.status} at point {res.point}')
+        test(f'print error 0.1 mm, seed {seed}', jitter=0.1, seed=seed)
     if not run_train(rods, path):
         faults.append('three balls in a row: at least one does not arrive')
     return faults
+
+
+def hard_losses(rods, path):
+    """Not a knock-out, but good for ranking: starts lost at +20 % speed with the highest friction."""
+    model = build(near(rods, path), friction=FRICTIONS[-1])
+    nominal = run(model, path)
+    return len(speed_reserve(model, path, nominal)) if nominal.ok else -1
