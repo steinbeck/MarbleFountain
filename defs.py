@@ -34,7 +34,7 @@ RANDOM_CNT = 6  # How many random points to generate if LESS_RANDOM_INIT_PATH
 
 SIZE_X = 350 - 20
 SIZE_Y = 200 - 25
-SIZE_Z = 353.28 - 50
+SIZE_Z = 290 # Total height including base and lift loops: 319 mm
 PT_DROP = 0.55    # target z drop per pt
 PATH_COUNT = 4 # Number of paths to generate
 SCREW_RAD = 18 # Center of rotation to center of marble on track
@@ -120,7 +120,7 @@ PATH_RANDOMIZATION_FUNC = np.swapaxes([
 LOCKED_PT_CNT = 5 # Points locked in a straight line as part of the initial path
 
 # Track defs
-MARBLE_RAD = 6.3/2 # Radius of marble
+MARBLE_RAD = 3.0 # Radius of marble (6 mm steel ball)
 TRACK_RAD = 1.0 # Radius of standard marble support section
 
 TRACK_CONTACT_ANGLE = np.pi/5 # Angle between path and contact points4

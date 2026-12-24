@@ -299,7 +299,7 @@ def approximatePathCurvatureXY(path, offset=1, includeCurvatureDir=False):
 	v3 = p3 - p2
 
 	# Calculate cross products
-	cross = np.cross(v1, v2, axis=0)
+	cross = v1[0]*v2[1] - v1[1]*v2[0] # np.cross no longer takes 2D vectors
 
 	# Calculate radii
 	numerator = np.linalg.norm(v1, axis=0) * np.linalg.norm(v2, axis=0) * np.linalg.norm(v3, axis=0)

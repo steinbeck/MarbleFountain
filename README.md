@@ -1,5 +1,19 @@
 # Marble Fountain Generator
 
+## About this fork
+
+This fork of [Will Morrison's Marble Fountain](https://github.com/Will-Morr/MarbleFountain) adds a ball simulation: new sculptures are solved and tested until a steel ball runs down all four tracks. It is set up for 6 mm steel balls and FDM printing. The original [write-up](https://willmorrison.net/posts/marble-fountain/) explains the design.
+
+Setup: install [uv](https://docs.astral.sh/uv/) and run `uv sync`, then `uv run pytest`.
+
+- `uv run python -m fountain.candidate SEED runs` solves and tests one sculpture
+- `uv run python -m fountain.summary runs` lists the best results
+- `uv run python -m fountain.coupons prints` writes the test prints (needs OpenSCAD 2025 or newer)
+
+The license of the original applies unchanged: CC BY-NC-SA 4.0, non-commercial, see LICENSE.md.
+
+## Original README by Will Morrison
+
 This is a repository of code to procedurally generate large complex organic marble runs. 
 
 This codebase is super bodged together and I give no garuntees of y'all being able to anything working. The whole thing desperately needs a massive cleanup and I am way outside the level of complexity that OpenSCAD is the best tool for. If I do take the time to refactor I'm likely going to do a substantial rewrite and use a different tool for mesh generation. 
