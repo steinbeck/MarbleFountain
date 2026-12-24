@@ -1,4 +1,7 @@
-"""Solve one random sculpture and test it: python -m fountain.candidate SEED OUTDIR"""
+"""Solve one random sculpture and test it: python -m fountain.candidate SEED OUTDIR
+
+Test a solved one again: python -m fountain.candidate --recheck OUTDIR/SEED
+"""
 import json
 import os
 import pickle
@@ -46,16 +49,12 @@ def check(paths, rod_list):
     return out
 
 
-def main(seed, outdir):
+def evaluate(work, report):
+    """Build the rods from path.pkl, test them and write rods.pkl and report.json."""
     from fountain import rods
     from fountain.paths import enforce_descent, min_gap
-    work = os.path.join(outdir, f'{seed:05d}', '')
-    if os.path.exists(work + 'report.json'):
-        return              # finished earlier, so an interrupted search can simply be restarted
-    os.makedirs(work, exist_ok=True)
-    t0, report = time.time(), {'seed': seed}
+    t0 = time.time()
     try:
-        report['converged'] = solve(seed, work)
         with open(work + 'path.pkl', 'rb') as f:
             raw = [enforce_descent(p) for p in pickle.load(f)]
         with open(work + 'path.pkl', 'wb') as f:
@@ -67,12 +66,43 @@ def main(seed, outdir):
         report.update(check(paths, rod_list))
     except Exception as err:
         report.update(passed=False, error=str(err))
-    report['seconds'] = round(time.time() - t0)
+    report['check_seconds'] = round(time.time() - t0)
     with open(work + 'report.tmp', 'w') as f:
         json.dump(report, f, indent=1)
     os.replace(work + 'report.tmp', work + 'report.json')   # never leave half a report behind
     print(json.dumps({k: v for k, v in report.items() if k != 'faults'}), flush=True)
 
 
+def main(seed, outdir):
+    work = os.path.join(outdir, f'{seed:05d}', '')
+    if os.path.exists(work + 'report.json'):
+        return              # finished earlier, so an interrupted search can simply be restarted
+    os.makedirs(work, exist_ok=True)
+    t0, report = time.time(), {'seed': seed}
+    try:
+        report['converged'] = solve(seed, work)
+    except Exception as err:
+        report['error'] = str(err)
+        report['passed'] = False
+        with open(work + 'report.json', 'w') as f:
+            json.dump(report, f)
+        return
+    report['solve_seconds'] = round(time.time() - t0)
+    evaluate(work, report)
+
+
+def recheck(work):
+    """Test a solved sculpture again, for example after the rail profile has changed."""
+    work = os.path.join(work, '')
+    seed, converged = int(os.path.basename(work.rstrip('/'))), None
+    if os.path.exists(work + 'report.json'):
+        with open(work + 'report.json') as f:
+            converged = json.load(f).get('converged')
+    evaluate(work, {'seed': seed, 'converged': converged})
+
+
 if __name__ == '__main__':
-    main(int(sys.argv[1]), sys.argv[2])
+    if sys.argv[1] == '--recheck':
+        recheck(sys.argv[2])
+    else:
+        main(int(sys.argv[1]), sys.argv[2])

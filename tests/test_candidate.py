@@ -64,3 +64,20 @@ def test_too_large_sculpture_is_a_fault():
     from fountain.rods import Rod
     big = [Rod('rail', 0, (0, 0, 0), (330, 0, 300), 1.0)]
     assert candidate.size_faults(big) and not candidate.size_faults([Rod('rail', 0, (0, 0, 0), (280, 180, 295), 1.0)])
+
+
+def test_recheck_uses_the_solved_path_and_replaces_the_report(tmp_path, monkeypatch):
+    monkeypatch.setattr(candidate, 'solve', fake_solver())
+    candidate.main(11, str(tmp_path))
+    (tmp_path/'00011'/'report.json').write_text(json.dumps(dict(seed=11, converged=True, passed=True, faults=[])))
+    monkeypatch.setattr(candidate, 'solve', fake_solver(broken=True))
+    candidate.recheck(str(tmp_path/'00011'))
+    r = report(tmp_path, 11)
+    assert r['seed'] == 11 and r['converged'] and len(r['faults']) == 4 and 'error' not in r
+
+
+def test_ball_cannot_fall_through_between_the_rails():
+    d = rods.defs
+    for angle in (d.TRACK_CONTACT_ANGLE, d.END_RAIL_CONTACT_ANGLE):
+        gap = 2*(d.MARBLE_RAD + d.TRACK_RAD)*np.cos(angle) - 2*d.TRACK_RAD
+        assert gap < 2*d.MARBLE_RAD - 1.0

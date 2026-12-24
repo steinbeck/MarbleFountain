@@ -123,8 +123,8 @@ LOCKED_PT_CNT = 5 # Points locked in a straight line as part of the initial path
 MARBLE_RAD = 3.0 # Radius of marble (6 mm steel ball)
 TRACK_RAD = 1.0 # Radius of standard marble support section
 
-TRACK_CONTACT_ANGLE = np.pi/5 # Angle between path and contact points4
-TRACK_MAX_TILT = np.pi/5 # Max angle of tilt for track
+TRACK_CONTACT_ANGLE = np.radians(31) # Angle between path and contact points. Was 36, the ball now sits deeper
+TRACK_MAX_TILT = np.pi/4 # Max angle of tilt for track
 
 if GLASS_MARBLE_14mm:
     # PT_SPACING = 10.0
@@ -140,7 +140,7 @@ if GLASS_MARBLE_14mm:
 
 END_RAIL_PTS = 36 # How many points to start transitioning to final track
 END_RAIL_TRANSITION = 8 # How many points take to transition to the final track
-END_RAIL_CONTACT_ANGLE = np.pi/5 # Contact angle for base rail at the end of the path
+END_RAIL_CONTACT_ANGLE = TRACK_CONTACT_ANGLE # Contact angle for base rail at the end of the path
 END_RAIL_GUIDE_CONTACT_ANGLE = -np.radians(50)
 END_RAIL_GUIDE_TILT = np.pi/4 # What angle to tilt the guide rail geometry to for the end of the path
 END_RAIL_GUIDE_MARGIN = 2.0 # Additional tolerancing spacing of guide rails (1.2 jams, above 2.3 the ball fits between the guide rails) 
