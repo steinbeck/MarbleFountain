@@ -21,3 +21,5 @@ def test_all_coupons_export_and_gates_have_the_right_width(tmp_path):
     width = post[post[:, 0] > 0][:, 0].min() - post[post[:, 0] < 0][:, 0].max()
     assert width == pytest.approx(coupons.BALL + 2*coupons.GATE_PLAY[0], abs=0.05)
     assert (tmp_path/'shaft.stl').stat().st_size > 1000 and (tmp_path/'bars.stl').stat().st_size > 1000
+    size = np.ptp(mesh.Mesh.from_file(str(tmp_path/'inlet.stl')).vectors.reshape(-1, 3), axis=0)
+    assert size[0] < 200 and size[1] < 200
