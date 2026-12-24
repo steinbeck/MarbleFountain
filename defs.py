@@ -223,6 +223,7 @@ SCREW_RESOLUTION = 30 # pts per rev
 SCREW_SUPPORT_GROUPING = (4, 9)
 SCREW_OUTER_TRACK_DIST = -0.25 # How far out to place the bottom rail
 SCREW_VERT_RAIL_MARGIN = 0.25 # Margin between bottom rail and vertical lift supports
+GATE_PLAY = 0.55 # Space around the ball in the gate at the bottom and the loop at the top of the lift. Was a quarter of TRACK_RAD
 SCREW_PLAY = 0.2 # Slimmer screw core and guides moved outwards by this much. Without it a ball is crushed as soon as parts are 0.2 mm too thick
 SCREW_TOP_PUSH_PTS = 15 # How many points at the top of the screw to push towards the outside
 

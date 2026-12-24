@@ -278,12 +278,13 @@ def generateScrewPathJoins(angle):
 	railPath[1, 0] = (netRad)*np.cos(END_RAIL_CONTACT_ANGLE)
 	railPath[2, 0] = -(netRad)*np.sin(END_RAIL_CONTACT_ANGLE) + INITIAL_POINT_MULT_SLOPE
 
-	entryRad = netRad+TRACK_RAD/4
+	entryRad = netRad+GATE_PLAY
+	floorRad = netRad+TRACK_RAD/4 # Running surface of the gate. Only the side walls above it step back by GATE_PLAY, otherwise the ball sinks in and rests there
 
 	# Lower part of semicircular feature
 	bottomAngles = np.linspace(-END_RAIL_CONTACT_ANGLE, 0, PT_CNT)
-	railPath[1, 1:PT_CNT+1] = entryRad*np.cos(bottomAngles)
-	railPath[2, 1:PT_CNT+1] = entryRad*np.sin(bottomAngles)
+	railPath[1, 1:PT_CNT+1] = np.linspace(floorRad, entryRad, PT_CNT)*np.cos(bottomAngles)
+	railPath[2, 1:PT_CNT+1] = floorRad*np.sin(bottomAngles)
 
 	# Upper part of semicircular feature
 	distMM = 5
@@ -304,8 +305,8 @@ def generateScrewPathJoins(angle):
 	gapPath = np.zeros((3, PT_CNT+1))
 	gapPath[0] = vertRailDistFromSpiral
 	bottomAngles = np.linspace(-END_RAIL_CONTACT_ANGLE, -np.pi/2, PT_CNT)
-	gapPath[1, :PT_CNT] = entryRad*np.cos(bottomAngles)
-	gapPath[2, :PT_CNT] = entryRad*np.sin(bottomAngles)
+	gapPath[1, :PT_CNT] = floorRad*np.cos(bottomAngles)
+	gapPath[2, :PT_CNT] = floorRad*np.sin(bottomAngles)
 	gapPath[2, -1] = BASE_OF_MODEL
 	outputGeometry += getShapePathSet(deepcopy(gapPath), None, railSphere)
 	gapPath[1] *= -1

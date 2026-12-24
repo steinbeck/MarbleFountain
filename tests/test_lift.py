@@ -42,3 +42,15 @@ def test_balls_go_round_and_round():
     assert trip.lost == 0
     assert min(trip.climbs) >= 1
     assert trip.log.shape[1:] == (3, 3)
+
+
+def test_gate_and_loop_leave_room_for_the_ball():
+    assert rods.defs.GATE_PLAY >= 0.5
+
+
+@pytest.mark.parametrize('phase', [0.0, 2.1, 4.2])
+def test_ball_passes_gate_and_loop_even_with_very_thick_rods(phase):
+    """0.6 mm too thick, as the first print from 2025 probably was. From the gate through the loop onto the track."""
+    paths, rod_list = rods.load('sculptures/141/path.pkl')
+    res = lift.ride(paths[0], rod_list, phase=phase, thicker=0.6)
+    assert res.ok, res
