@@ -16,3 +16,8 @@ def test_tilt_does_not_depend_on_rounding_noise():
     noise = np.random.default_rng(1).normal(0, 1e-13, path.shape)
     a, b = shared.calculatePathRotations(path), shared.calculatePathRotations(path + noise)
     assert np.allclose(a, b, atol=1e-6)
+
+
+def test_screw_can_be_generated_with_current_numpy():
+    from fountain.rods import gen
+    assert 'hull' in gen.generateCenterScrewRotatingPart().as_scad()
