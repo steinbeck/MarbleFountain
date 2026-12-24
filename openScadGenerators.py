@@ -227,8 +227,8 @@ def generateCenterScrewRotatingPart():
 		outputScrewSupports -= (cylinder(12, 1.5, 1.5, _fn=HIGHER_RES_FN) & cube([10, 10, 8]).translate([1.5-2.4, -5, 0])).translateZ(BASE_OF_MODEL-2)
 	elif MOTOR_TYPE == 'NEMA17':
 		# outputScrewSupports -= (cylinder(20.0, 2.55, 2.55, _fn=HIGHER_RES_FN) & cube([1.5, 2, 10]).translate([2.0, -1, 0])).translateZ(BASE_OF_MODEL-2)
-		outputScrewSupports -= (cylinder(40.0, 2.55, 2.55, _fn=HIGHER_RES_FN)).translateZ(BASE_OF_MODEL-2)
-		outputScrewSupports += cube([2, 2, 10]).translate([2.2, -1, BASE_OF_MODEL]).rotateZ(30) # Keyed shaft
+		outputScrewSupports -= (cylinder(SHAFT_TIP+SCREW_SINK-(BASE_OF_MODEL-2), SHAFT_BORE_RAD, SHAFT_BORE_RAD, _fn=HIGHER_RES_FN)).translateZ(BASE_OF_MODEL-2)
+		outputScrewSupports += cube([2, 2, 8]).translate([2.2, -1, BASE_OF_MODEL+2]).rotateZ(30) # Keyed shaft, clear of the round part below the flat
 
 	# MarblePath for viz
 	if False:

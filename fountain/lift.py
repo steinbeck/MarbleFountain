@@ -34,8 +34,8 @@ class Trip:
     fps: int
 
 
-def build(path, rod_list, track=0, friction=0.2, thicker=0.0, dt=1e-4, balls=1, complete=False):
-    """complete: the whole track (and everything near it) instead of only its two ends."""
+def build(path, rod_list, track=0, friction=0.2, thicker=0.0, dt=1e-4, balls=1, complete=False, raised=-defs.SCREW_SINK):
+    """raised: height of the screw compared to the drawing, mm. complete: the whole track (and everything near it) instead of only its two ends."""
     whole = simulate.with_lift(path)
     if complete:
         rails = [r for r in simulate.near(rod_list, whole) if not (r.kind == 'lift' and r.track == track)]
@@ -52,7 +52,7 @@ def build(path, rod_list, track=0, friction=0.2, thicker=0.0, dt=1e-4, balls=1, 
     capsule, cylinder = mujoco.mjtGeom.mjGEOM_CAPSULE, mujoco.mjtGeom.mjGEOM_CYLINDER
     for r in [r for r in rod_list if r.kind == 'lift' and r.track == track] + rails:
         spec.worldbody.add_geom(type=capsule, fromto=[*r.a, *r.b], size=[r.radius + thicker/2, 0, 0], **solid)
-    screw = spec.worldbody.add_body(name='screw', pos=[*defs.SCREW_POS[:2], 0], gravcomp=1)
+    screw = spec.worldbody.add_body(name='screw', pos=[*defs.SCREW_POS[:2], raised], gravcomp=1)
     screw.add_joint(type=mujoco.mjtJoint.mjJNT_HINGE, axis=[0, 0, 1])
     for r in screw_rods():
         screw.add_geom(type=capsule, fromto=[*r.a, *r.b], size=[r.radius + thicker/2, 0, 0], density=1.2e-3, **solid)

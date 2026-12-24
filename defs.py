@@ -237,6 +237,12 @@ END_PATH_OFFSET = MARBLE_RAD * (1 + np.sin(TRACK_CONTACT_ANGLE))
 
 MOTOR_TYPE = 'SMALL_DC'
 MOTOR_TYPE = 'NEMA17'
+SHAFT_LENGTH = 24 # From the mounting face of the motor to the tip
+SHAFT_FLAT = 15 # Length of the flat, measured from the tip
+SHAFT_BORE_RAD = 2.65 # The shaft has 2.5, prints come out up to 0.1 too narrow on each side
+STAND_PLATE = 5 # Plate of the stand between motor and base, see fountain/stand.py
+SHAFT_TIP = BASE_OF_MODEL - BASE_THICKNESS - STAND_PLATE + SHAFT_LENGTH # The screw rests on the tip of the shaft
+SCREW_SINK = 2 # The screw sits this much lower than drawn. 1 mm too high and balls no longer get in, too low does no harm
 
 SCREW_POS = np.array([SIZE_X/2, SIZE_Y/2, 0.0])
 

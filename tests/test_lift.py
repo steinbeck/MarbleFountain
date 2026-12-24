@@ -31,7 +31,7 @@ def test_without_play_a_ball_is_crushed_when_parts_are_too_thick(tower, monkeypa
     for module in (rods.defs, rods.gen):
         monkeypatch.setattr(module, 'SCREW_PLAY', 0.0)
     _, tight = rods.rods_from_paths([coupons.approach(60)]*4)
-    runs = [lift.ride(path, tight, phase=p, thicker=0.2, goal=70.0) for p in (0.0, 1.6, 3.1, 4.7)]
+    runs = [lift.ride(path, tight, phase=p, thicker=0.2, goal=70.0, raised=0.0) for p in (0.0, 1.6, 3.1, 4.7)]
     assert any(not r.ok or r.force > 15.0 for r in runs)
 
 
@@ -54,3 +54,18 @@ def test_ball_passes_gate_and_loop_even_with_very_thick_rods(phase):
     paths, rod_list = rods.load('sculptures/141/path.pkl')
     res = lift.ride(paths[0], rod_list, phase=phase, thicker=0.6)
     assert res.ok, res
+
+
+def test_key_of_the_screw_only_meets_the_flat_of_the_shaft():
+    d = rods.defs
+    flat_from = d.SHAFT_TIP - d.SHAFT_FLAT
+    key_from = d.BASE_OF_MODEL + 2 - d.SCREW_SINK
+    assert key_from >= flat_from + 1.25         # tolerances of the motor: 1 mm on the length, 0.25 mm on the flat
+    assert d.SHAFT_TIP - (d.BASE_OF_MODEL - d.SCREW_SINK) >= 10         # enough shaft inside the screw
+
+
+@pytest.mark.parametrize('error', [-0.5, 0.0, 0.5])
+def test_balls_keep_moving_when_the_screw_is_half_a_millimetre_off(error):
+    paths, rod_list = rods.load('sculptures/141/path.pkl')
+    trip = lift.circulate(paths[0], rod_list, balls=3, seconds=22.0, raised=error - rods.defs.SCREW_SINK)
+    assert trip.lost == 0 and min(trip.climbs) >= 1
