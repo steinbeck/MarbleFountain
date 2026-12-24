@@ -17,6 +17,7 @@ import os
 from defs import *
 from shared import *
 from openScadGenerators import *
+from fountain.paths import enforce_descent
 
 # Init test dir
 os.makedirs(WORKING_DIR+'test/', exist_ok=True)
@@ -31,7 +32,7 @@ outputAssembly.save_as_scad(WORKING_DIR + "Foot.scad")
 
 # Load path data
 pathList = pkl.load(open(WORKING_DIR+'path.pkl', 'rb'))
-pathList = [subdividePath(path) for path in pathList]
+pathList = [enforce_descent(subdividePath(path), 0.01) for path in pathList] # Same as in fountain/rods.py
 rotList = [calculatePathRotations(pathList[pathIdx], getPathAnchorAngle(pathIdx)) for pathIdx in range(len(pathList))]
 
 outputAssembly = sphere(0)
@@ -118,6 +119,10 @@ if GENERATE_SUPPORTS:
 	# 	exit()
 	# with open('tmp_support_gen.pkl', 'rb') as f:
 	# 	supportColumns = pkl.load(f)
+
+	# Sizes and points of all supports, used by fountain/supports.py
+	with open(WORKING_DIR + 'supports.pkl', 'wb') as f:
+		pkl.dump([(col.size, np.array([[float(v) for v in pt] for pt in col.posHist])) for col in supportColumns], f)
 
 	# supportGeometry = generateSupports(supportColumns)
 	supportGeometry = generateSupportsV2(supportColumns)
