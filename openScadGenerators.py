@@ -164,10 +164,10 @@ def generateCenterScrewRotatingPart():
 
 	# Inside rail
 	insideRailPath = deepcopy(basePath)
-	insideRailPath[:2] *= SCREW_RAD - MARBLE_RAD - TRACK_RAD
+	insideRailPath[:2] *= SCREW_RAD - MARBLE_RAD - TRACK_RAD - SCREW_PLAY
 	# Push marble out at top
 	insideRailPath[:2, -SCREW_TOP_PUSH_PTS:] = (
-		((SCREW_RAD - MARBLE_RAD - TRACK_RAD) 
+		((SCREW_RAD - MARBLE_RAD - TRACK_RAD - SCREW_PLAY) 
    		+ (np.linspace(0, (MARBLE_RAD+SCREW_OUTER_TRACK_DIST+TRACK_RAD)/2, SCREW_TOP_PUSH_PTS))) * (basePath[:2, -SCREW_TOP_PUSH_PTS:])
 	 )
 	# Gradually decrease height of top points
@@ -192,7 +192,7 @@ def generateCenterScrewRotatingPart():
 	baseInsideRailRads = np.interp(
 		np.linspace(0.0, 1.0, baseInsideRailPath.shape[1]),
 		[0.0, 0.2, 0.4, 1.0],
-		[SCREW_RAD, SCREW_RAD, SCREW_RAD-(MARBLE_RAD+TRACK_RAD), SCREW_RAD-(MARBLE_RAD+TRACK_RAD)]
+		[SCREW_RAD, SCREW_RAD, SCREW_RAD-(MARBLE_RAD+TRACK_RAD+SCREW_PLAY), SCREW_RAD-(MARBLE_RAD+TRACK_RAD+SCREW_PLAY)]
 	)
 	baseInsideRailPath[:2, :] *= baseInsideRailRads
 
@@ -206,7 +206,7 @@ def generateCenterScrewRotatingPart():
 	# outputScrewSupports += cylinder(maxSupportHeight-BASE_OF_MODEL, TRACK_RAD*2, TRACK_RAD*0.95, _fn=HIGHER_RES_FN).translateZ(BASE_OF_MODEL)
 
 	# Add cylinder to prevent slot hopping
-	slotCylinderRad = SCREW_RAD-MARBLE_RAD
+	slotCylinderRad = SCREW_RAD-MARBLE_RAD-SCREW_PLAY
 	slotCylinderHeight = screwTopHeight
 	outputScrewSupports = cylinder(-BASE_OF_MODEL/2, 10.0, 10.0, _fn=HIGHER_RES_FN).translateZ(BASE_OF_MODEL)
 	outputScrewSupports += cylinder(-BASE_OF_MODEL/2, 10.0, slotCylinderRad, _fn=HIGHER_RES_FN).translateZ(BASE_OF_MODEL/2)
@@ -561,12 +561,12 @@ def generateScrewPathJoins(angle):
 		outputGeometry += fillGeometry
 
 	supportPoints = np.concatenate([supportPath[:, 1::2], supportPath_right[:, 1::2]], axis=1)
-	supportPoints[0] += SCREW_RAD
+	supportPoints[0] += SCREW_RAD + SCREW_PLAY
 	supportPoints = pf.doRotationMatrixes(supportPoints, [0, 0, angle])
 
 	# outputGeometry += sphere(MARBLE_RAD)
 
-	return(outputGeometry.translateX(SCREW_RAD).rotateZ(180.0*angle/np.pi), supportPoints)
+	return(outputGeometry.translateX(SCREW_RAD + SCREW_PLAY).rotateZ(180.0*angle/np.pi), supportPoints)
 
 # Generate track geometry
 def generateTrackFromPath(path, rotations):

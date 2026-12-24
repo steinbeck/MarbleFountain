@@ -49,10 +49,16 @@ def rods_from_paths(raw_paths):
             rods += _segments('rail', i, pts, defs.TRACK_RAD)
         c, s = np.cos(angle), np.sin(angle)
         for pts in _record(gen.generateScrewPathJoins, angle):
-            x = pts[0] + defs.SCREW_RAD
+            x = pts[0] + defs.SCREW_RAD + defs.SCREW_PLAY
             world = np.array([c*x - s*pts[1], s*x + c*pts[1], pts[2]]) + defs.SCREW_POS[:, None]
             rods += _segments('lift', i, world, defs.TRACK_RAD)
     return paths, rods
+
+
+def screw_rods():
+    """The four helical rails of the screw, relative to its axis. The core is a plain cylinder."""
+    helices = _record(gen.generateCenterScrewRotatingPart)[:4]
+    return [r for pts in helices for r in _segments('screw', -1, pts, defs.TRACK_RAD)]
 
 
 def load(path_pkl):

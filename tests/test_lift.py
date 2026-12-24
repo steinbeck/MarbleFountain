@@ -1,0 +1,35 @@
+"""The screw picks a ball up at the gate and carries it up the shaft."""
+import numpy as np
+import pytest
+from fountain import coupons, lift, rods
+
+
+@pytest.fixture(scope='module')
+def tower():
+    paths, rod_list = rods.rods_from_paths([coupons.approach(60)]*4)
+    return paths[0], rod_list
+
+
+def test_shaft_has_play_on_both_sides():
+    d = rods.defs
+    core = d.SCREW_RAD - d.MARBLE_RAD - d.SCREW_PLAY
+    assert 0.1 <= d.SCREW_PLAY <= 0.25
+    inner = [r for r in rods.screw_rods() if np.hypot(*r.a[:2]) < 16 and r.a[2] > 40 and r.a[2] < 250]
+    assert inner and max(np.hypot(*r.a[:2]) + r.radius for r in inner) == pytest.approx(core, abs=0.01)
+
+
+@pytest.mark.parametrize('phase', [0.0, 1.6, 3.1, 4.7])
+@pytest.mark.parametrize('thicker', [0.0, 0.2])
+def test_screw_lifts_the_ball(tower, phase, thicker):
+    res = lift.ride(*tower, phase=phase, thicker=thicker, goal=70.0)
+    assert res.ok, res
+    assert res.force < 8.0      # newton
+
+
+def test_without_play_a_ball_is_crushed_when_parts_are_too_thick(tower, monkeypatch):
+    path, _ = tower
+    for module in (rods.defs, rods.gen):
+        monkeypatch.setattr(module, 'SCREW_PLAY', 0.0)
+    _, tight = rods.rods_from_paths([coupons.approach(60)]*4)
+    runs = [lift.ride(path, tight, phase=p, thicker=0.2, goal=70.0) for p in (0.0, 1.6, 3.1, 4.7)]
+    assert any(not r.ok or r.force > 15.0 for r in runs)

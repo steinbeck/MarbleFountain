@@ -21,3 +21,14 @@ def test_tilt_does_not_depend_on_rounding_noise():
 def test_screw_can_be_generated_with_current_numpy():
     from fountain.rods import gen
     assert 'hull' in gen.generateCenterScrewRotatingPart().as_scad()
+
+
+def test_mini_model_is_small_and_the_normal_one_is_not():
+    import os
+    import subprocess
+    import sys
+    code = 'import defs; print(defs.SIZE_Z, defs.SCREW_POS[0])'
+    env = {k: v for k, v in os.environ.items() if k != 'MARBLE_MODEL'}
+    out = [subprocess.run([sys.executable, '-c', code], env={**env, **extra}, capture_output=True, text=True).stdout.split()
+           for extra in ({}, {'MARBLE_MODEL': 'mini'})]
+    assert out == [['290', '150.0'], ['100', '75.0']]

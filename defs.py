@@ -1,4 +1,5 @@
 import numpy as np
+import os
 import sys
 
 GENERATE_SUPPORTS = True # Actually generate supports
@@ -61,6 +62,14 @@ PT_DROP = 0.85    # target z drop per pt
 # SIZE_Z = 353.28 - 65
 # WORKING_DIR = 'proc/Print29_GlassMarble/'
 
+
+
+# MARBLE_MODEL=mini in the environment: a small but complete fountain to test material, lift and motor
+if os.environ.get('MARBLE_MODEL') == 'mini':
+    SIZE_X = 150
+    SIZE_Y = 150
+    SIZE_Z = 100
+    LIFT_SUPPORT_PTS = 21
 
 
 if len(sys.argv) > 1 and sys.argv[1] != '-reset':
@@ -214,6 +223,7 @@ SCREW_RESOLUTION = 30 # pts per rev
 SCREW_SUPPORT_GROUPING = (4, 9)
 SCREW_OUTER_TRACK_DIST = -0.25 # How far out to place the bottom rail
 SCREW_VERT_RAIL_MARGIN = 0.25 # Margin between bottom rail and vertical lift supports
+SCREW_PLAY = 0.2 # Slimmer screw core and guides moved outwards by this much. Without it a ball is crushed as soon as parts are 0.2 mm too thick
 SCREW_TOP_PUSH_PTS = 15 # How many points at the top of the screw to push towards the outside
 
 
