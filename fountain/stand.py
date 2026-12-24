@@ -1,6 +1,7 @@
 """Stand with the motor underneath: python -m fountain.stand OUTDIR [LENGTH OF THE MOTOR SHAFT]
 
-The thickness of its plate sets the height of the screw, so measure the shaft from the mounting face to the tip.
+The thickness of its plate sets the height of the screw. Made for the shortest shaft (23 mm), it fits longer ones with
+spacers between motor and plate: shaft length minus 23 mm, measured from the mounting face to the tip.
 Printed upside down, without supports. Needs four countersunk M3 x 8 screws.
 """
 import os
@@ -36,21 +37,32 @@ def stand(shaft_length):
             f'translate([0,0,-1]) cylinder(d={BOSS + 0.4},h={t + 2});\n{screws}}}\n')
 
 
-def ring(shaft_length):
-    """Lies on the collar of the motor and centres the base of the fountain, 2.5 mm above the plate."""
-    height = plate_thickness(shaft_length) - 2 + 2.5
-    return f'$fn=96;\ndifference() {{ cylinder(d=21.8,h={height}); translate([0,0,-1]) cylinder(d=14,h={height + 2}); }}\n'
+RING = defs.STAND_PLATE + 0.5        # height; reaches 1.5 to 3.5 mm into the base, depending on the spacers
+SPACERS = (0.5, 0.5, 1.0)
 
 
-def main(outdir, shaft_length=float(defs.SHAFT_LENGTH)):
+def ring():
+    """Lies on the collar of the motor and centres the base of the fountain."""
+    return f'$fn=96;\ndifference() {{ cylinder(d=21.8,h={RING}); translate([0,0,-1]) cylinder(d=14,h={RING + 2}); }}\n'
+
+
+def spacer(thickness):
+    holes = ''.join(f'translate([{x*HOLES/2},{y*HOLES/2},-1]) cylinder(d=3.6,h={thickness + 2});\n' for x in (-1, 1) for y in (-1, 1))
+    return (f'$fn=96;\ndifference() {{ translate([-21,-21,0]) cube([42,42,{thickness}]);\n'
+            f'translate([0,0,-1]) cylinder(d={BOSS + 0.4},h={thickness + 2});\n{holes}}}\n')
+
+
+def main(outdir, shaft_length=23.0):
     os.makedirs(outdir, exist_ok=True)
-    for name, make in (('stand', stand), ('ring', ring)):
+    parts = {'stand': stand(shaft_length), 'ring': ring()}
+    parts.update({f'spacer_{n}_{s:.1f}mm': spacer(s) for n, s in enumerate(SPACERS, 1)})
+    for name, text in parts.items():
         base = os.path.join(outdir, name)
         with open(base + '.scad', 'w') as f:
-            f.write(make(shaft_length))
+            f.write(text)
         subprocess.run([os.environ.get('OPENSCAD', 'openscad'), '--backend=manifold', '--export-format', 'binstl',
                         '-o', base + '.stl', base + '.scad'], check=True, capture_output=True)
-        print(base + '.stl', f'plate {plate_thickness(shaft_length):.1f} mm')
+        print(base + '.stl')
 
 
 if __name__ == '__main__':
