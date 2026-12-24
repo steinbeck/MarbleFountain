@@ -25,9 +25,22 @@ class Ride:
         return self.status == 'up'
 
 
-def build(path, rod_list, track=0, friction=0.2, thicker=0.0, dt=1e-4):
+@dataclass
+class Trip:
+    climbs: list    # how often each ball was carried from the gate to the exit
+    lost: int       # balls that left track and lift
+    force: float    # largest contact force in newton
+    log: np.ndarray # positions, frames x balls x 3
+    fps: int
+
+
+def build(path, rod_list, track=0, friction=0.2, thicker=0.0, dt=1e-4, balls=1, complete=False):
+    """complete: the whole track (and everything near it) instead of only its two ends."""
     whole = simulate.with_lift(path)
-    rails = [r for r in simulate.near(rod_list, whole[:, -40:]) + simulate.near(rod_list, whole[:, :40]) if r.kind == 'rail']
+    if complete:
+        rails = [r for r in simulate.near(rod_list, whole) if not (r.kind == 'lift' and r.track == track)]
+    else:
+        rails = [r for r in simulate.near(rod_list, whole[:, -40:]) + simulate.near(rod_list, whole[:, :40]) if r.kind == 'rail']
     spec = mujoco.MjSpec()
     spec.option.timestep = dt
     spec.option.gravity = [0, 0, -9810]
@@ -46,10 +59,11 @@ def build(path, rod_list, track=0, friction=0.2, thicker=0.0, dt=1e-4):
     core = defs.SCREW_RAD - defs.MARBLE_RAD - defs.SCREW_PLAY + thicker/2
     screw.add_geom(type=cylinder, fromto=[0, 0, 0, 0, 0, defs.SIZE_Z + defs.MARBLE_RAD + defs.BASE_OF_MODEL],
                    size=[core, 0, 0], density=1.2e-3, **solid)
-    ball = spec.worldbody.add_body(name='ball')
-    ball.add_freejoint()
-    ball.add_geom(type=mujoco.mjtGeom.mjGEOM_SPHERE, size=[simulate.BALL_RADIUS, 0, 0], density=simulate.STEEL,
-                  contype=1, conaffinity=2, **contact)
+    for n in range(balls):
+        ball = spec.worldbody.add_body(name=f'ball_{n}')
+        ball.add_freejoint()
+        ball.add_geom(type=mujoco.mjtGeom.mjGEOM_SPHERE, size=[simulate.BALL_RADIUS, 0, 0], density=simulate.STEEL,
+                      contype=1, conaffinity=3, **contact)
     return spec.compile(), whole
 
 
@@ -82,3 +96,43 @@ def ride(path, rod_list, track=0, phase=0.0, goal=None, tmax=16.0, **settings):
             status = 'fell'
             break
     return Ride(status, round(float(height), 1), round(data.time, 2), round(float(force), 2))
+
+
+def circulate(path, rod_list, track=0, balls=5, seconds=40.0, fps=60, **settings):
+    """The complete cycle: several balls on one track, all of them carried up by the turning screw again and again."""
+    model, whole = build(path, rod_list, track, balls=balls, complete=True, **settings)
+    data = mujoco.MjData(model)
+    starts = np.linspace(0, whole.shape[1] - 30, balls).astype(int)
+    for n in range(balls):              # park all balls first, so that they do not touch each other
+        data.qpos[1+7*n:5+7*n] = [1e4 + 100*n, 0, 0, 1]
+    for n, start in enumerate(starts):
+        data.qpos[1+7*n:4+7*n] = whole[:, start]
+        for _ in range(100):
+            mujoco.mj_forward(model, data)
+            if not any(c.dist < 0 for c in data.contact):
+                break
+            data.qpos[3+7*n] += 0.05
+    low, high = 15.0, defs.SIZE_Z - 12
+    ready, climbs, lost, force, one, frames = [False]*balls, [0]*balls, set(), 0.0, np.zeros(6), []
+    steps = round(1/fps/model.opt.timestep/10)
+    while data.time < seconds:
+        for _ in range(steps):
+            data.qvel[0] = -SPEED
+            mujoco.mj_step(model, data, 10)
+            for c in range(data.ncon):
+                mujoco.mj_contactForce(model, data, c, one)
+                force = max(force, abs(one[0])*1e-6)
+        pos = data.qpos[1:].reshape(balls, 7)[:, :3].copy()
+        frames.append(pos)
+        out = np.hypot(*(pos[:, :2] - defs.SCREW_POS[:2]).T)
+        for n in range(balls):
+            if n in lost:
+                continue
+            if out[n] < defs.SCREW_RAD + 3 and pos[n, 2] < low:
+                ready[n] = True
+            elif ready[n] and out[n] > defs.SCREW_RAD + 9 and pos[n, 2] > high:
+                ready[n], climbs[n] = False, climbs[n] + 1
+            near = np.linalg.norm(whole.T - pos[n], axis=1).min()
+            if near > simulate.GUIDED_DIST + 1 and out[n] > defs.SCREW_RAD + 6:
+                lost.add(n)
+    return Trip(climbs, len(lost), round(float(force), 2), np.array(frames), fps)

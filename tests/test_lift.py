@@ -33,3 +33,12 @@ def test_without_play_a_ball_is_crushed_when_parts_are_too_thick(tower, monkeypa
     _, tight = rods.rods_from_paths([coupons.approach(60)]*4)
     runs = [lift.ride(path, tight, phase=p, thicker=0.2, goal=70.0) for p in (0.0, 1.6, 3.1, 4.7)]
     assert any(not r.ok or r.force > 15.0 for r in runs)
+
+
+def test_balls_go_round_and_round():
+    """Sculpture 141: up with the screw, through the loop, down the track and into the screw again."""
+    paths, rod_list = rods.load('sculptures/141/path.pkl')
+    trip = lift.circulate(paths[0], rod_list, track=0, balls=3, seconds=22.0)
+    assert trip.lost == 0
+    assert min(trip.climbs) >= 1
+    assert trip.log.shape[1:] == (3, 3)
