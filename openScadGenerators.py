@@ -27,8 +27,12 @@ def generateCutoutForPrinting():
 	baseCutout = linear_extrude(300)(trapezoid(CUTOUT_Z, 3.0, 1.0)).rotate([90, 0, 90]).translate([-150, 0, CUTOUT_Z/2])
 	return(baseCutout + baseCutout.rotateZ(60) + baseCutout.rotateZ(120))
 
+# If set to a list, every swept path is also recorded here (used by fountain/rods.py)
+ROD_LOG = None
+
 # Extrude shape along path with rotaions
 def getShapePathSet(path, rotations, profile, returnIndividual=False, returnFunc=chain_hull):
+	if ROD_LOG is not None: ROD_LOG.append(np.array(path, dtype=np.double))
 	outProfiles = []
 	if type(profile) != list: 
 		profile = [profile]
