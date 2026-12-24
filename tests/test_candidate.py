@@ -2,16 +2,20 @@ import json
 import pickle
 
 import numpy as np
-from fountain import candidate, summary
+from fountain import candidate, rods, summary
 
 
 def fake_solver(broken=False):
     def solve(seed, work):
         if broken:
             raise RuntimeError('solver crashed')
-        s = np.linspace(0, 1, 60)
+        s, paths = np.arange(60)*rods.defs.PT_SPACING, []
+        for k in range(4):          # straight away from the loop of each lift, so none of them comes back
+            angle, r = rods.shared.getPathAnchorAngle(k), rods.defs.SCREW_RAD + 2*rods.defs.PT_SPACING + s
+            paths.append(np.array([rods.defs.SCREW_POS[0] + r*np.cos(angle), rods.defs.SCREW_POS[1] + r*np.sin(angle),
+                                   rods.defs.SIZE_Z - rods.defs.INITIAL_POINT_MULT_SLOPE - 0.14*s]))
         with open(work + 'path.pkl', 'wb') as f:
-            pickle.dump([np.array([60 + 200*s, 40 + 40*k + 0*s, 200 - 28*s]) for k in range(4)], f)
+            pickle.dump(paths, f)
         return True
     return solve
 
@@ -24,7 +28,7 @@ def test_report_is_written_with_gap_and_faults(tmp_path, monkeypatch):
     monkeypatch.setattr(candidate, 'solve', fake_solver())
     candidate.main(7, str(tmp_path))
     r = report(tmp_path, 7)
-    assert r['seed'] == 7 and r['converged'] and len(r['faults']) == 4 and r['min_gap'] == 40
+    assert r['seed'] == 7 and r['converged'] and len(r['faults']) == 4 and r['min_gap'] > 0
     assert (tmp_path/'00007'/'rods.pkl').exists()
 
 

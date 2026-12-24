@@ -30,8 +30,8 @@ def main(work, friction=0.2):
     view = dict(fps=FPS, rod_radius=rods[0].radius, ball_radius=simulate.BALL_RADIUS, colors=COLORS, balls=[], faults=[])
     view['chains'] = {f'rail_{i}': chains([r for r in rods if r.kind == 'rail' and r.track == i]) for i in range(len(paths))}
     view['chains']['lift'] = chains([r for r in rods if r.kind == 'lift'])
-    for path in paths:
-        res = simulate.run(simulate.build(simulate.near(rods, path), friction=friction), path)
+    for path in map(simulate.with_lift, paths):
+        res = simulate.run(simulate.build(simulate.near(rods, path), friction=friction), path, **simulate.FROM_SCREW)
         t = np.arange(0, res.time, 1/FPS)
         view['balls'].append(np.stack([np.interp(t, res.log[:, 0], res.log[:, c]) for c in (4, 5, 6)], 1).round(3).tolist())
         if not res.ok:

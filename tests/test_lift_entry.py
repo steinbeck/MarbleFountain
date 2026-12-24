@@ -12,7 +12,7 @@ def model(**settings):
             for k, v in settings.items():
                 setattr(module, k, v)
         paths, rod_list = rods.rods_from_paths([coupons.approach(60)]*4)
-        return rod_list, sim.with_lift_entry(paths[0])
+        return rod_list, sim.with_entry(paths[0])
     finally:
         for module in (rods.defs, rods.gen):
             for k, v in old.items():
@@ -55,3 +55,35 @@ def test_ball_rolls_through_the_printed_inlet_model():
     assert any(r.kind == 'post' for r in rod_list)
     for thicker in (0.0, 0.3):
         assert sim.run(sim.build(rod_list, thicker=thicker), path).ok
+
+
+def exit_model(tilt=None):
+    """A track that leaves the loop and is fully banked after 20 mm, the worst the path solver produces."""
+    d = rods.defs
+    angle, step = rods.shared.getPathAnchorAngle(0), d.PT_SPACING
+    u, v = np.array([np.cos(angle), np.sin(angle)]), np.array([-np.sin(angle), np.cos(angle)])
+    along, turn, xy = 0.0, 0.0, [np.array([d.SCREW_RAD + 2*step, 0.0])]
+    for k in range(59):
+        turn += 0.0 if k < 3 else step/40
+        xy.append(xy[-1] + step*np.array([np.cos(turn), np.sin(turn)]))
+    xy = np.array(xy)
+    z = d.SIZE_Z - d.INITIAL_POINT_MULT_SLOPE - np.cumsum([0] + [d.INITIAL_POINT_MULT_SLOPE]*3 + [0.14*step]*56)
+    world = d.SCREW_POS[:2] + np.outer(xy[:, 0], u) + np.outer(xy[:, 1], v)
+    paths, rod_list = rods.rods_from_paths([np.array([world[:, 0], world[:, 1], z])]*4)
+    return rod_list, sim.with_lift(paths[0])
+
+
+def test_ball_leaves_the_loop_at_the_top_onto_a_banked_track():
+    rod_list, path = exit_model()
+    for thicker in (0.0, 0.3):
+        for mu in sim.FRICTIONS:
+            res = sim.run(sim.build(sim.near(rod_list, path), friction=mu, thicker=thicker), path, until=40, **sim.FROM_SCREW)
+            assert res.ok, (thicker, mu, res.status, res.point)
+
+
+def test_whole_way_starts_in_the_loop_and_ends_in_the_shaft():
+    path = exit_model()[1]
+    radius = np.hypot(*(path[:2] - rods.defs.SCREW_POS[:2, None]))
+    assert radius[0] < 24 and radius[-1] < 20
+    assert path[2, 0] > rods.defs.SIZE_Z - 1.5
+    assert np.diff(path[2])[:-3].max() <= 0

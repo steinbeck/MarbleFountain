@@ -106,7 +106,7 @@ def posts(rod_list, path, wide=8, narrow=4):
 def inlet_rods(top=25.0):
     """Rods of the inlet model and the path of the ball: curve, guide rails and gate of one lift."""
     paths, rod_list = rods.rods_from_paths([approach()]*4)
-    path, out = simulate.with_lift_entry(paths[0]), []
+    path, out = simulate.with_entry(paths[0]), []
     for r in (r for r in rod_list if r.track == 0):
         a, b = np.array(r.a), np.array(r.b)
         if r.kind == 'lift':    # cut the lift off above the gate and leave out the braces to its neighbours

@@ -37,7 +37,7 @@ def size_faults(rod_list):
 def check(paths, rod_list):
     """Everything that decides about a solved sculpture."""
     from fountain import simulate
-    whole = [simulate.with_lift_entry(p) for p in paths]
+    whole = [simulate.with_lift(p) for p in paths]
     out = dict(size_faults=size_faults(rod_list), faults=[simulate.check_track(rod_list, p) for p in whole])
     out['good_tracks'] = sum(not f for f in out['faults'])
     out['passed'] = out['good_tracks'] == len(paths) and not out['size_faults']

@@ -33,14 +33,24 @@ class Result:
         return self.status == 'ok'
 
 
-def with_lift_entry(path):
-    """Extend a track from its last point through the gate into the lift shaft."""
-    end, step = path[:, -1], 2.0
+def _to_lift(end, height, first):
+    """Points every 2 mm from the end of a track towards the lift axis, first given as distance from the axis."""
     inward = defs.SCREW_POS[:2] - end[:2]
-    length = np.hypot(*inward) - defs.SCREW_RAD
-    dist = np.arange(step, length + 1e-9, step)
-    extra = np.array([*(end[:2, None] + np.outer(inward/np.hypot(*inward), dist)), end[2]*(1 - dist/length)])
-    return np.concatenate([path, extra], axis=1)
+    reach = np.hypot(*inward)
+    dist = np.arange(2.0, reach - first + 1e-9, 2.0)
+    slope = (height - end[2])/(reach - defs.SCREW_RAD - 2*defs.TRACK_RAD)
+    return np.array([*(end[:2, None] + np.outer(inward/reach, dist)), end[2] + slope*dist])
+
+
+def with_entry(path):
+    """A track and its way through the gate into the shaft."""
+    return np.concatenate([path, _to_lift(path[:, -1], 0.0, defs.SCREW_RAD)], axis=1)
+
+
+def with_lift(path):
+    """The whole way of a ball: out of the loop at the top, down the track, through the gate into the shaft."""
+    top = _to_lift(path[:, 0], defs.SIZE_Z, defs.SCREW_RAD + 4)[:, ::-1]
+    return np.concatenate([top, with_entry(path)], axis=1)
 
 
 def off_limit(path, point):
@@ -141,7 +151,7 @@ def run_train(rods, path, balls=3, gap=14, friction=0.2, tmax=20.0):
     """Release several balls close behind each other. True if all of them arrive."""
     model = build(rods, friction=friction, balls=balls)
     data = mujoco.MjData(model)
-    best = [6 + gap*n for n in range(balls)]
+    best = [gap*n for n in range(balls)]
     for n in range(balls):              # park all balls first, so that they do not touch each other
         data.qpos[7*n:7*n+4] = [1e4 + 100*n, 0, 0, 1]
     for n, start in enumerate(best):
@@ -164,12 +174,15 @@ def run_train(rods, path, balls=3, gap=14, friction=0.2, tmax=20.0):
     return all(done)
 
 
+FROM_SCREW = dict(start=0, speed=50.0)     # the screw pushes the ball gently out of the loop
+
+
 def check_track(rods, path):
-    """All tests for one track, path including the lift entry. An empty list means the track passed."""
+    """All tests for one track, path from with_lift(). An empty list means the track passed."""
     rods, faults = near(rods, path), []
 
     def test(name, start=None, **settings):
-        res = run(build(rods, **settings), path, **(start or {}))
+        res = run(build(rods, **settings), path, **(start or FROM_SCREW))
         if not res.ok:
             faults.append(f'{name}: {res.status} at point {res.point}, z={path[2, res.point]:.0f}')
         return res
@@ -187,7 +200,7 @@ def check_track(rods, path):
         return faults
     test('rods 0.3 mm too thick', thicker=0.3)
     test('ten times the rolling resistance', rolling=0.05)
-    test('start with 200 mm/s', start=dict(speed=200))
+    test('start with 200 mm/s', start=dict(start=0, speed=200.0))
     for seed in range(5):
         test(f'print error 0.1 mm, seed {seed}', jitter=0.1, seed=seed)
     if not run_train(rods, path):
@@ -198,5 +211,5 @@ def check_track(rods, path):
 def hard_losses(rods, path):
     """Not a knock-out, but good for ranking: starts lost at +20 % speed with the highest friction."""
     model = build(near(rods, path), friction=FRICTIONS[-1])
-    nominal = run(model, path)
+    nominal = run(model, path, **FROM_SCREW)
     return len(speed_reserve(model, path, nominal)) if nominal.ok else -1
