@@ -32,7 +32,7 @@ RANDOM_CNT = 6  # How many random points to generate if LESS_RANDOM_INIT_PATH
 # # SIZE_Y = 185
 # # SIZE_Z = 270
 
-SIZE_X = 350 - 20
+SIZE_X = 300 # Paths may overshoot by a few mm, 310 mm is the limit in fountain/candidate.py
 SIZE_Y = 200 - 25
 SIZE_Z = 290 # Total height including base and lift loops: 319 mm
 PT_DROP = 0.55    # target z drop per pt
@@ -72,7 +72,7 @@ BASE_THICKNESS = 6 # Offset from 0 in Z to print main body off of
 
 PT_SPACING = 6 # distance from one point to the next
 
-INITIAL_POINT_MULT_SLOPE = 5.0*PT_DROP
+INITIAL_POINT_MULT_SLOPE = 2.5*PT_DROP # was 5.0: the ball jumped or jammed where the track bent into the steep entry
 POINT_COUNT = int(np.floor(SIZE_Z / PT_DROP)) # Total number of path points
 if POINT_COUNT%2 == 0: POINT_COUNT += 1
 
@@ -141,9 +141,9 @@ if GLASS_MARBLE_14mm:
 END_RAIL_PTS = 36 # How many points to start transitioning to final track
 END_RAIL_TRANSITION = 8 # How many points take to transition to the final track
 END_RAIL_CONTACT_ANGLE = np.pi/5 # Contact angle for base rail at the end of the path
-END_RAIL_GUIDE_CONTACT_ANGLE = -np.pi/4
+END_RAIL_GUIDE_CONTACT_ANGLE = -np.radians(50)
 END_RAIL_GUIDE_TILT = np.pi/4 # What angle to tilt the guide rail geometry to for the end of the path
-END_RAIL_GUIDE_MARGIN = 3.0 # Additional tolerancing spacing of guide rails (1.2 jams as soon as rods print 0.3 mm too thick) 
+END_RAIL_GUIDE_MARGIN = 2.0 # Additional tolerancing spacing of guide rails (1.2 jams, above 2.3 the ball fits between the guide rails) 
 END_RAIL_CONTACT_INIT_MARGIN = 0.5 # Additional spacing at start of initial base rail to help smooth transition
 
 
