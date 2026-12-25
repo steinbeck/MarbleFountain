@@ -44,6 +44,17 @@ def test_balls_go_round_and_round():
     assert trip.log.shape[1:] == (3, 3)
 
 
+def test_balls_enter_one_after_another_through_the_loop():
+    """A ball that stands on the track at the beginning gets hit by the next one, which never happens in reality."""
+    paths, rod_list = rods.load('sculptures/141/path.pkl')
+    trip = lift.circulate(paths[0], rod_list, balls=3, seconds=2.0)
+    assert trip.log[0, :, 2].min() > rods.defs.SIZE_Z - 5       # all of them wait in the loop
+    assert trip.log[-1, :, 2].max() < rods.defs.SIZE_Z - 5      # and all of them are on their way at the end
+    gaps = np.linalg.norm(np.diff(trip.log[-1], axis=0), axis=1)
+    assert gaps.min() > 4*lift.simulate.BALL_RADIUS
+    assert trip.lost == 0
+
+
 def test_gate_and_loop_leave_room_for_the_ball():
     assert rods.defs.GATE_PLAY >= 0.5
 

@@ -98,24 +98,39 @@ def ride(path, rod_list, track=0, phase=0.0, goal=None, tmax=16.0, **settings):
     return Ride(status, round(float(height), 1), round(data.time, 2), round(float(force), 2))
 
 
-def circulate(path, rod_list, track=0, balls=5, seconds=40.0, fps=60, **settings):
-    """The complete cycle: several balls on one track, all of them carried up by the turning screw again and again."""
+def circulate(path, rod_list, track=0, balls=5, seconds=40.0, fps=60, release=0.6, **settings):
+    """The complete cycle: several balls on one track, all of them carried up by the turning screw again and again.
+
+    The balls start in the loop, one every release seconds. In log a waiting ball is shown at its start.
+    """
     model, whole = build(path, rod_list, track, balls=balls, complete=True, **settings)
     data = mujoco.MjData(model)
-    starts = np.linspace(0, whole.shape[1] - 30, balls).astype(int)
-    for n in range(balls):              # park all balls first, so that they do not touch each other
-        data.qpos[1+7*n:5+7*n] = [1e4 + 100*n, 0, 0, 1]
-    for n, start in enumerate(starts):
-        data.qpos[1+7*n:4+7*n] = whole[:, start]
+    top, tangent = whole[:, 0], whole[:, 1] - whole[:, 0]
+    waiting = list(range(balls))
+
+    def park():                         # far away from everything and from each other
+        for n in waiting:
+            data.qpos[1+7*n:8+7*n] = [1e4 + 100*n, 0, 0, 1, 0, 0, 0]
+            data.qvel[1+6*n:7+6*n] = 0
+
+    def enter(n):
+        data.qpos[1+7*n:4+7*n] = top
+        data.qvel[1+6*n:4+6*n] = simulate.FROM_SCREW['speed']*tangent/np.linalg.norm(tangent)
         for _ in range(100):
             mujoco.mj_forward(model, data)
             if not any(c.dist < 0 for c in data.contact):
                 break
             data.qpos[3+7*n] += 0.05
+
     low, high = 15.0, defs.SIZE_Z - 12
     ready, climbs, lost, force, one, frames = [False]*balls, [0]*balls, set(), 0.0, np.zeros(6), []
     steps = round(1/fps/model.opt.timestep/10)
     while data.time < seconds:
+        park()
+        if waiting and data.time >= release*(balls - len(waiting)):
+            others = data.qpos[1:].reshape(balls, 7)[:, :3]
+            if np.linalg.norm(others - top, axis=1).min() > 4*simulate.BALL_RADIUS:
+                enter(waiting.pop(0))
         for _ in range(steps):
             data.qvel[0] = -SPEED
             mujoco.mj_step(model, data, 10)
@@ -123,10 +138,11 @@ def circulate(path, rod_list, track=0, balls=5, seconds=40.0, fps=60, **settings
                 mujoco.mj_contactForce(model, data, c, one)
                 force = max(force, abs(one[0])*1e-6)
         pos = data.qpos[1:].reshape(balls, 7)[:, :3].copy()
+        pos[waiting] = top
         frames.append(pos)
         out = np.hypot(*(pos[:, :2] - defs.SCREW_POS[:2]).T)
         for n in range(balls):
-            if n in lost:
+            if n in lost or n in waiting:
                 continue
             if out[n] < defs.SCREW_RAD + 3 and pos[n, 2] < low:
                 ready[n] = True
