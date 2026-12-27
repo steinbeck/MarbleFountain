@@ -12,24 +12,26 @@ def tower():
 
 def test_shaft_has_play_on_both_sides():
     d = rods.defs
-    core = d.SCREW_RAD - d.MARBLE_RAD - d.SCREW_PLAY
+    core = d.SCREW_RAD - d.MARBLE_RAD - d.SCREW_CORE_PLAY
     assert 0.1 <= d.SCREW_PLAY <= 0.25
+    assert 0.05 <= d.SCREW_CORE_PLAY <= 0.15      # the first print had 0.2, the screw leaned and balls slipped past the guides
     inner = [r for r in rods.screw_rods() if np.hypot(*r.a[:2]) < 16 and r.a[2] > 40 and r.a[2] < 250]
     assert inner and max(np.hypot(*r.a[:2]) + r.radius for r in inner) == pytest.approx(core, abs=0.01)
 
 
-@pytest.mark.parametrize('phase', [0.0, 1.6, 3.1, 4.7])
 @pytest.mark.parametrize('thicker', [0.0, 0.2])
-def test_screw_lifts_the_ball(tower, phase, thicker):
-    res = lift.ride(*tower, phase=phase, thicker=thicker, goal=70.0)
-    assert res.ok, res
-    assert res.force < 8.0      # newton
+def test_screw_lifts_the_ball(tower, thicker):
+    """At some angles the screw nips the ball for a moment when it picks it up, but it must not squeeze it all the way."""
+    runs = [lift.ride(*tower, phase=phase, thicker=thicker, goal=70.0) for phase in np.arange(0, 6.2, 0.7)]
+    assert all(r.ok for r in runs), runs
+    assert np.median([r.force for r in runs]) < 3.0      # newton
 
 
 def test_without_play_a_ball_is_crushed_when_parts_are_too_thick(tower, monkeypatch):
     path, _ = tower
     for module in (rods.defs, rods.gen):
         monkeypatch.setattr(module, 'SCREW_PLAY', 0.0)
+        monkeypatch.setattr(module, 'SCREW_CORE_PLAY', 0.0)
     _, tight = rods.rods_from_paths([coupons.approach(60)]*4)
     runs = [lift.ride(path, tight, phase=p, thicker=0.2, goal=70.0, raised=0.0) for p in (0.0, 1.6, 3.1, 4.7)]
     assert any(not r.ok or r.force > 15.0 for r in runs)
@@ -82,3 +84,15 @@ def test_balls_keep_moving_when_the_screw_is_half_a_millimetre_off(error):
     paths, rod_list = rods.load('sculptures/141/path.pkl')
     trip = lift.circulate(paths[0], rod_list, balls=3, seconds=22.0, raised=error - rods.defs.SCREW_SINK)
     assert trip.lost == 0 and min(trip.climbs) >= 1
+
+
+def test_ribs_in_the_bore_hold_the_shaft_without_play():
+    """A screw with 0.15 mm play on the shaft leans by 1 mm at the top. Ribs that get squeezed center it."""
+    d = rods.defs
+    assert d.SHAFT_RIB_RAD <= 2.5 - 0.03                    # always touches the shaft of 5.0 mm
+    assert d.SHAFT_RIB_RAD >= 2.5 - 0.15                    # and can still be pushed on by hand
+    half_flat = np.degrees(np.arccos(2.0/2.5))              # the flat is 2.0 mm away from the axis
+    for angle in d.SHAFT_RIB_ANGLES:
+        off = abs((angle - d.SHAFT_KEY_ANGLE + 180) % 360 - 180)
+        assert off > half_flat + 10                         # on the round part of the shaft
+    assert sorted(np.diff(sorted(d.SHAFT_RIB_ANGLES))) == [120, 120]

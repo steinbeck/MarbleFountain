@@ -164,10 +164,10 @@ def generateCenterScrewRotatingPart():
 
 	# Inside rail
 	insideRailPath = deepcopy(basePath)
-	insideRailPath[:2] *= SCREW_RAD - MARBLE_RAD - TRACK_RAD - SCREW_PLAY
+	insideRailPath[:2] *= SCREW_RAD - MARBLE_RAD - TRACK_RAD - SCREW_CORE_PLAY
 	# Push marble out at top
 	insideRailPath[:2, -SCREW_TOP_PUSH_PTS:] = (
-		((SCREW_RAD - MARBLE_RAD - TRACK_RAD - SCREW_PLAY) 
+		((SCREW_RAD - MARBLE_RAD - TRACK_RAD - SCREW_CORE_PLAY) 
    		+ (np.linspace(0, (MARBLE_RAD+SCREW_OUTER_TRACK_DIST+TRACK_RAD)/2, SCREW_TOP_PUSH_PTS))) * (basePath[:2, -SCREW_TOP_PUSH_PTS:])
 	 )
 	# Gradually decrease height of top points
@@ -192,7 +192,7 @@ def generateCenterScrewRotatingPart():
 	baseInsideRailRads = np.interp(
 		np.linspace(0.0, 1.0, baseInsideRailPath.shape[1]),
 		[0.0, 0.2, 0.4, 1.0],
-		[SCREW_RAD, SCREW_RAD, SCREW_RAD-(MARBLE_RAD+TRACK_RAD+SCREW_PLAY), SCREW_RAD-(MARBLE_RAD+TRACK_RAD+SCREW_PLAY)]
+		[SCREW_RAD, SCREW_RAD, SCREW_RAD-(MARBLE_RAD+TRACK_RAD+SCREW_CORE_PLAY), SCREW_RAD-(MARBLE_RAD+TRACK_RAD+SCREW_CORE_PLAY)]
 	)
 	baseInsideRailPath[:2, :] *= baseInsideRailRads
 
@@ -206,7 +206,7 @@ def generateCenterScrewRotatingPart():
 	# outputScrewSupports += cylinder(maxSupportHeight-BASE_OF_MODEL, TRACK_RAD*2, TRACK_RAD*0.95, _fn=HIGHER_RES_FN).translateZ(BASE_OF_MODEL)
 
 	# Add cylinder to prevent slot hopping
-	slotCylinderRad = SCREW_RAD-MARBLE_RAD-SCREW_PLAY
+	slotCylinderRad = SCREW_RAD-MARBLE_RAD-SCREW_CORE_PLAY
 	slotCylinderHeight = screwTopHeight
 	outputScrewSupports = cylinder(-BASE_OF_MODEL/2, 10.0, 10.0, _fn=HIGHER_RES_FN).translateZ(BASE_OF_MODEL)
 	outputScrewSupports += cylinder(-BASE_OF_MODEL/2, 10.0, slotCylinderRad, _fn=HIGHER_RES_FN).translateZ(BASE_OF_MODEL/2)
@@ -228,7 +228,10 @@ def generateCenterScrewRotatingPart():
 	elif MOTOR_TYPE == 'NEMA17':
 		# outputScrewSupports -= (cylinder(20.0, 2.55, 2.55, _fn=HIGHER_RES_FN) & cube([1.5, 2, 10]).translate([2.0, -1, 0])).translateZ(BASE_OF_MODEL-2)
 		outputScrewSupports -= (cylinder(SHAFT_TIP+SCREW_SINK-(BASE_OF_MODEL-2), SHAFT_BORE_RAD, SHAFT_BORE_RAD, _fn=HIGHER_RES_FN)).translateZ(BASE_OF_MODEL-2)
-		outputScrewSupports += cube([2, 2, 8]).translate([2.2, -1, BASE_OF_MODEL+2]).rotateZ(30) # Keyed shaft, clear of the round part below the flat
+		outputScrewSupports += cube([2, 2, 8]).translate([2.2, -1, BASE_OF_MODEL+2]).rotateZ(SHAFT_KEY_ANGLE) # Keyed shaft, clear of the round part below the flat
+		ribLength = SHAFT_TIP + SCREW_SINK - BASE_OF_MODEL
+		for ribAngle in SHAFT_RIB_ANGLES: # The lowest 2 mm stay free, so that the shaft finds its way in
+			outputScrewSupports += cylinder(ribLength-2, 0.5, 0.5, _fn=12).translate([SHAFT_RIB_RAD+0.5, 0, BASE_OF_MODEL+2]).rotateZ(ribAngle)
 
 	# MarblePath for viz
 	if False:

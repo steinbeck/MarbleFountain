@@ -224,7 +224,8 @@ SCREW_SUPPORT_GROUPING = (4, 9)
 SCREW_OUTER_TRACK_DIST = -0.25 # How far out to place the bottom rail
 SCREW_VERT_RAIL_MARGIN = 0.25 # Margin between bottom rail and vertical lift supports
 GATE_PLAY = 0.55 # Space around the ball in the gate at the bottom and the loop at the top of the lift. Was a quarter of TRACK_RAD
-SCREW_PLAY = 0.2 # Slimmer screw core and guides moved outwards by this much. Without it a ball is crushed as soon as parts are 0.2 mm too thick
+SCREW_PLAY = 0.2 # Guides of the lift moved outwards by this much. Without it a ball is crushed as soon as parts are 0.2 mm too thick
+SCREW_CORE_PLAY = 0.1 # Slimmer screw core. Was 0.2 in the first print: the screw leaned to one side and balls slipped past the guides on the other
 SCREW_TOP_PUSH_PTS = 15 # How many points at the top of the screw to push towards the outside
 
 
@@ -240,6 +241,9 @@ MOTOR_TYPE = 'NEMA17'
 SHAFT_LENGTH = 24 # From the mounting face of the motor to the tip
 SHAFT_FLAT = 15 # Length of the flat, measured from the tip
 SHAFT_BORE_RAD = 2.65 # The shaft has 2.5, prints come out up to 0.1 too narrow on each side
+SHAFT_RIB_RAD = 2.36 # Three ribs in the bore reach in this far. They get squeezed, so the screw sits straight and without play
+SHAFT_KEY_ANGLE = 30 # Degrees, side of the flat
+SHAFT_RIB_ANGLES = (90, 210, 330) # On the round part of the shaft
 STAND_PLATE = 5 # Plate of the stand between motor and base, see fountain/stand.py
 SHAFT_TIP = BASE_OF_MODEL - BASE_THICKNESS - STAND_PLATE + SHAFT_LENGTH # The screw rests on the tip of the shaft
 SCREW_SINK = 2 # The screw sits this much lower than drawn. 1 mm too high and balls no longer get in, too low does no harm

@@ -56,7 +56,7 @@ def build(path, rod_list, track=0, friction=0.2, thicker=0.0, dt=1e-4, balls=1, 
     screw.add_joint(type=mujoco.mjtJoint.mjJNT_HINGE, axis=[0, 0, 1])
     for r in screw_rods():
         screw.add_geom(type=capsule, fromto=[*r.a, *r.b], size=[r.radius + thicker/2, 0, 0], density=1.2e-3, **solid)
-    core = defs.SCREW_RAD - defs.MARBLE_RAD - defs.SCREW_PLAY + thicker/2
+    core = defs.SCREW_RAD - defs.MARBLE_RAD - defs.SCREW_CORE_PLAY + thicker/2
     screw.add_geom(type=cylinder, fromto=[0, 0, 0, 0, 0, defs.SIZE_Z + defs.MARBLE_RAD + defs.BASE_OF_MODEL],
                    size=[core, 0, 0], density=1.2e-3, **solid)
     for n in range(balls):
