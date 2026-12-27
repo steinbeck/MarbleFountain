@@ -116,9 +116,10 @@ def circulate(path, rod_list, track=0, balls=5, seconds=40.0, fps=60, release=0.
     def enter(n):
         data.qpos[1+7*n:4+7*n] = top
         data.qvel[1+6*n:4+6*n] = simulate.FROM_SCREW['speed']*tangent/np.linalg.norm(tangent)
+        ball = model.ngeom - balls + n
         for _ in range(100):
             mujoco.mj_forward(model, data)
-            if not any(c.dist < 0 for c in data.contact):
+            if not any(c.dist < 0 for c in data.contact if ball in (c.geom1, c.geom2)):    # the others may touch the rails
                 break
             data.qpos[3+7*n] += 0.05
 

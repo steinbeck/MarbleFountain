@@ -48,6 +48,8 @@ def test_balls_enter_one_after_another_through_the_loop():
     """A ball that stands on the track at the beginning gets hit by the next one, which never happens in reality."""
     paths, rod_list = rods.load('sculptures/141/path.pkl')
     trip = lift.circulate(paths[0], rod_list, balls=3, seconds=2.0)
+    first = [int(np.argmax(np.linalg.norm(trip.log[:, n] - trip.log[0, n], axis=1) > 0.01)) for n in range(3)]
+    assert max(trip.log[f, n, 2] - trip.log[0, n, 2] for n, f in enumerate(first)) < 0.5     # laid down, not dropped from above
     assert trip.log[0, :, 2].min() > rods.defs.SIZE_Z - 5       # all of them wait in the loop
     assert trip.log[-1, :, 2].max() < rods.defs.SIZE_Z - 5      # and all of them are on their way at the end
     gaps = np.linalg.norm(np.diff(trip.log[-1], axis=0), axis=1)
