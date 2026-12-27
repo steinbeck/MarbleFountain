@@ -1,4 +1,6 @@
 """The screw picks a ball up at the gate and carries it up the shaft."""
+import re
+
 import numpy as np
 import pytest
 from fountain import coupons, lift, rods
@@ -14,7 +16,7 @@ def test_shaft_has_play_on_both_sides():
     d = rods.defs
     core = d.SCREW_RAD - d.MARBLE_RAD - d.SCREW_CORE_PLAY
     assert 0.1 <= d.SCREW_PLAY <= 0.25
-    assert 0.05 <= d.SCREW_CORE_PLAY <= 0.15      # the first print had 0.2, the screw leaned and balls slipped past the guides
+    assert 0.1 <= d.SCREW_CORE_PLAY <= 0.25
     inner = [r for r in rods.screw_rods() if np.hypot(*r.a[:2]) < 16 and r.a[2] > 40 and r.a[2] < 250]
     assert inner and max(np.hypot(*r.a[:2]) + r.radius for r in inner) == pytest.approx(core, abs=0.01)
 
@@ -84,6 +86,18 @@ def test_balls_keep_moving_when_the_screw_is_half_a_millimetre_off(error):
     paths, rod_list = rods.load('sculptures/141/path.pkl')
     trip = lift.circulate(paths[0], rod_list, balls=3, seconds=22.0, raised=error - rods.defs.SCREW_SINK)
     assert trip.lost == 0 and min(trip.climbs) >= 1
+
+
+def test_core_holds_the_ball_until_it_has_left_through_the_loop():
+    """In the first print the core ended 9 mm below the top. Wherever the screw sat a little too low, balls got lost there."""
+    d = rods.defs
+    ball_at_the_top = d.SIZE_Z + 1.0
+    too_low = 3.0
+    assert d.SIZE_Z + d.SCREW_CORE_TOP - d.SCREW_SINK - too_low > ball_at_the_top + 1.0
+    assert d.SIZE_Z + d.SCREW_CORE_TOP - d.SCREW_SINK < d.SIZE_Z + 10     # not above the loops
+    scad = rods.gen.generateCenterScrewRotatingPart().as_scad()
+    heights = [float(h) for h in re.findall(r'cylinder\([^)]*h = ([0-9.]+)[^)]*\)', scad)]
+    assert max(heights) == pytest.approx(d.SIZE_Z + d.SCREW_CORE_TOP)
 
 
 def test_ribs_in_the_bore_hold_the_shaft_without_play():

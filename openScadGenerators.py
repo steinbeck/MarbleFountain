@@ -207,11 +207,11 @@ def generateCenterScrewRotatingPart():
 
 	# Add cylinder to prevent slot hopping
 	slotCylinderRad = SCREW_RAD-MARBLE_RAD-SCREW_CORE_PLAY
-	slotCylinderHeight = screwTopHeight
+	slotCylinderHeight = SIZE_Z + SCREW_CORE_TOP
 	outputScrewSupports = cylinder(-BASE_OF_MODEL/2, 10.0, 10.0, _fn=HIGHER_RES_FN).translateZ(BASE_OF_MODEL)
 	outputScrewSupports += cylinder(-BASE_OF_MODEL/2, 10.0, slotCylinderRad, _fn=HIGHER_RES_FN).translateZ(BASE_OF_MODEL/2)
-	outputScrewSupports += cylinder(slotCylinderHeight+BASE_OF_MODEL, slotCylinderRad, slotCylinderRad, _fn=HIGHER_RES_FN)
-	outputScrewSupports += cylinder(5, slotCylinderRad, TRACK_RAD, _fn=HIGHER_RES_FN).translateZ(BASE_OF_MODEL + slotCylinderHeight)
+	outputScrewSupports += cylinder(slotCylinderHeight, slotCylinderRad, slotCylinderRad, _fn=HIGHER_RES_FN)
+	outputScrewSupports += cylinder(3, slotCylinderRad, slotCylinderRad-3, _fn=HIGHER_RES_FN).translateZ(slotCylinderHeight)
 
 	outputScrewSupports += cylinder(maxSupportHeight-BASE_OF_MODEL, TRACK_RAD*2, TRACK_RAD*0.95, _fn=HIGHER_RES_FN).translateZ(BASE_OF_MODEL)
 

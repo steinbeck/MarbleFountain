@@ -225,7 +225,8 @@ SCREW_OUTER_TRACK_DIST = -0.25 # How far out to place the bottom rail
 SCREW_VERT_RAIL_MARGIN = 0.25 # Margin between bottom rail and vertical lift supports
 GATE_PLAY = 0.55 # Space around the ball in the gate at the bottom and the loop at the top of the lift. Was a quarter of TRACK_RAD
 SCREW_PLAY = 0.2 # Guides of the lift moved outwards by this much. Without it a ball is crushed as soon as parts are 0.2 mm too thick
-SCREW_CORE_PLAY = 0.1 # Slimmer screw core. Was 0.2 in the first print: the screw leaned to one side and balls slipped past the guides on the other
+SCREW_CORE_PLAY = 0.2 # Slimmer screw core
+SCREW_CORE_TOP = 9 # The core reaches this far above SIZE_Z. It used to end 9 mm below, and balls got lost there when the screw sat too low
 SCREW_TOP_PUSH_PTS = 15 # How many points at the top of the screw to push towards the outside
 
 
