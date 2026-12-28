@@ -100,6 +100,12 @@ def test_core_holds_the_ball_until_it_has_left_through_the_loop():
     assert max(heights) == pytest.approx(d.SIZE_Z + d.SCREW_CORE_TOP)
 
 
+def test_foot_of_the_screw_is_a_closed_ring():
+    """The vents for resin printing cut it into six pieces. A brim then runs through the gaps and fills the bore."""
+    assert not rods.defs.VENT_HOLES
+    assert 'height = 300' not in rods.gen.generateCenterScrewRotatingPart().as_scad()
+
+
 def test_ribs_in_the_bore_hold_the_shaft_without_play():
     """A screw with 0.15 mm play on the shaft leans by 1 mm at the top. Ribs that get squeezed center it."""
     d = rods.defs

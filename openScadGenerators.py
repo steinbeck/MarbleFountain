@@ -23,6 +23,7 @@ from shared import *
 import positionFuncs as pf
 
 def generateCutoutForPrinting():
+	if not VENT_HOLES: return(sphere(0))
 	CUTOUT_Z = 2.0
 	baseCutout = linear_extrude(300)(trapezoid(CUTOUT_Z, 3.0, 1.0)).rotate([90, 0, 90]).translate([-150, 0, CUTOUT_Z/2])
 	return(baseCutout + baseCutout.rotateZ(60) + baseCutout.rotateZ(120))
@@ -228,6 +229,7 @@ def generateCenterScrewRotatingPart():
 	elif MOTOR_TYPE == 'NEMA17':
 		# outputScrewSupports -= (cylinder(20.0, 2.55, 2.55, _fn=HIGHER_RES_FN) & cube([1.5, 2, 10]).translate([2.0, -1, 0])).translateZ(BASE_OF_MODEL-2)
 		outputScrewSupports -= (cylinder(SHAFT_TIP+SCREW_SINK-(BASE_OF_MODEL-2), SHAFT_BORE_RAD, SHAFT_BORE_RAD, _fn=HIGHER_RES_FN)).translateZ(BASE_OF_MODEL-2)
+		outputScrewSupports -= cylinder(1.0, SHAFT_BORE_RAD+0.8, SHAFT_BORE_RAD, _fn=HIGHER_RES_FN).translateZ(BASE_OF_MODEL-0.01) # Chamfer, so that a squeezed first layer does not narrow the bore
 		outputScrewSupports += cube([2, 2, 8]).translate([2.2, -1, BASE_OF_MODEL+2]).rotateZ(SHAFT_KEY_ANGLE) # Keyed shaft, clear of the round part below the flat
 		ribLength = SHAFT_TIP + SCREW_SINK - BASE_OF_MODEL
 		for ribAngle in SHAFT_RIB_ANGLES: # The lowest 2 mm stay free, so that the shaft finds its way in
