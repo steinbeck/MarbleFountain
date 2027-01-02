@@ -9,7 +9,7 @@ This fork of [Will Morrison's Marble Fountain](https://github.com/Will-Morr/Marb
 What we learned from that print:
 
 - **The screw must not wobble.** With 0.15 mm of play on the motor shaft it leans, and balls slip past the guides on the other side. Three ribs in the bore now hold it. A full size screw also needs a bearing at the top, which is not part of this repository yet.
-- **The core of the screw has to reach above the loops.** It used to end 9 mm below the top, and balls got lost there.
+- **The core of the screw has to reach above the loops.** It used to end 9 mm below the top, and balls got lost there. Mount the screw with its flat top level with the loops. Too low is worse than too high: it scrapes at the gate and can block.
 - **The slits in the foot are for resin printing.** With filament, the brim runs through them into the bore. Set `VENT_HOLES = True` for resin.
 - **Supports are the hard part.** With filament they run right through the tracks. Bumps of 0.3 mm on a rail are enough to throw a ball out. Resin needs supports too, powder bed printing (SLS, MJF) does not.
 
