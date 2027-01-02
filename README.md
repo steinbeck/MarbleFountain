@@ -2,14 +2,25 @@
 
 ## About this fork
 
-This fork of [Will Morrison's Marble Fountain](https://github.com/Will-Morr/MarbleFountain) adds a ball simulation: new sculptures are solved and tested until a steel ball runs down all four tracks and into the lift. It is set up for 6 mm steel balls and FDM printing. The original [write-up](https://willmorrison.net/posts/marble-fountain/) explains the design.
+This fork of [Will Morrison's Marble Fountain](https://github.com/Will-Morr/MarbleFountain) adds a ball simulation: new sculptures are solved and tested until a steel ball runs down all four tracks, into the lift and up again. It is set up for 6 mm steel balls and a NEMA 17 motor. The original [write-up](https://willmorrison.net/posts/marble-fountain/) explains the design.
 
-What the simulation leaves out: the grown supports, the screw, and the bounce of the ball. It has been checked against the formula for a ball rolling on two rails, but not yet against a print.
+**Status:** a small fountain (`MARBLE_MODEL=mini`, 166 x 164 x 129 mm) has been printed in PLA on a Bambu Lab H2S. Balls run down all four tracks as predicted. The lift worked, but the first screw lost balls on the way up. The screw in this repository fixes the causes found in the simulation; that is not yet confirmed on the print.
+
+What we learned from that print:
+
+- **The screw must not wobble.** With 0.15 mm of play on the motor shaft it leans, and balls slip past the guides on the other side. Three ribs in the bore now hold it. A full size screw also needs a bearing at the top, which is not part of this repository yet.
+- **The core of the screw has to reach above the loops.** It used to end 9 mm below the top, and balls got lost there.
+- **The slits in the foot are for resin printing.** With filament, the brim runs through them into the bore. Set `VENT_HOLES = True` for resin.
+- **Supports are the hard part.** With filament they run right through the tracks. Bumps of 0.3 mm on a rail are enough to throw a ball out. Resin needs supports too, powder bed printing (SLS, MJF) does not.
+
+What the simulation leaves out: the bounce of the balls, and the flexibility of the material. `fountain/lift.py` turns the screw about a fixed axis, so it does not show losses from a wobbling screw.
 
 Setup: install [uv](https://docs.astral.sh/uv/) and run `uv sync`, then `uv run pytest`.
 
 - `uv run python -m fountain.candidate SEED runs` solves and tests one sculpture
 - `uv run python -m fountain.summary runs` lists the best results
+- `uv run python -m fountain.supports runs/00001` tests it again with the grown supports (run `modelGen.py` first)
+- `uv run python -m fountain.stand OUTDIR 24` writes a stand for a motor with a 24 mm shaft
 - `uv run python -m fountain.coupons prints` writes the test prints (needs OpenSCAD 2025 or newer)
 
 The license of the original applies unchanged: CC BY-NC-SA 4.0, non-commercial, see LICENSE.md.

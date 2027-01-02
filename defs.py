@@ -248,7 +248,7 @@ SHAFT_KEY_ANGLE = 30 # Degrees, side of the flat
 SHAFT_RIB_ANGLES = (90, 210, 330) # On the round part of the shaft
 STAND_PLATE = 5 # Plate of the stand between motor and base, see fountain/stand.py
 SHAFT_TIP = BASE_OF_MODEL - BASE_THICKNESS - STAND_PLATE + SHAFT_LENGTH # The screw rests on the tip of the shaft
-SCREW_SINK = 2 # The screw sits this much lower than drawn. 1 mm too high and balls no longer get in, too low does no harm
+SCREW_SINK = 2 # The screw sits this much lower than drawn. Its top is then 1 mm below the loops. Much too high and balls get in slowly, 2 mm too low and it scrapes at the gate
 
 SCREW_POS = np.array([SIZE_X/2, SIZE_Y/2, 0.0])
 
